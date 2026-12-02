@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+from ._folder_client import FolderClient
 from .config import settings
 
 logger = logging.getLogger(__name__)
@@ -176,9 +177,10 @@ def require_s3_bucket(bucket: str) -> str:
     Raises
     ------
     ValueError
-        If ``bucket`` is empty.
+        If ``bucket`` is empty and no ``B3_STORAGE_DIR`` is set (the
+        folder backend ignores bucket names).
     """
-    if not bucket:
+    if not bucket and not settings.B3_STORAGE_DIR:
         raise ValueError(
             "AWS_S3_BUCKET_B3 is not set — check the .env at the repository root."
         )
@@ -189,11 +191,17 @@ def build_s3_client() -> boto3.client:
     """
     Build a boto3 S3 client from the module-level settings.
 
+    When ``B3_STORAGE_DIR`` is set, returns a ``FolderClient`` on that
+    folder instead: it implements the same calls, so callers don't change.
+
     Returns
     -------
     boto3.client
-        Configured S3 client for the ``b3-data-collector`` bucket.
+        Configured S3 client for the ``b3-data-collector`` bucket, or a
+        ``FolderClient``.
     """
+    if settings.B3_STORAGE_DIR:
+        return FolderClient(settings.B3_STORAGE_DIR)
     return boto3.client(
         "s3",
         region_name           = settings.AWS_S3_REGION,

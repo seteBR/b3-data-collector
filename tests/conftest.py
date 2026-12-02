@@ -96,6 +96,26 @@ def tmp_data_dir(tmp_path):
     return data_dir
 
 
+# --- Storage isolation (every test) ---
+
+@pytest.fixture(autouse=True)
+def _isolate_storage(monkeypatch):
+    """
+    Force the S3 path in every test, whatever the host's ``.env`` says.
+
+    ``build_s3_client()`` returns a ``FolderClient`` when
+    ``common.settings.B3_STORAGE_DIR`` is set. On a host whose ``.env``
+    points it at the real archive, tests that write fixture data under
+    production keys would overwrite real files. Tests that need the
+    folder backend patch ``common.settings`` themselves.
+    """
+    from dataclasses import replace
+
+    from b3_data_collector import common
+
+    monkeypatch.setattr(common, "settings", replace(common.settings, B3_STORAGE_DIR=""))
+
+
 # --- Isolated PATHS_B3 (extractor/partitioner tests) ---
 
 @pytest.fixture

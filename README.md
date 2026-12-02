@@ -139,6 +139,8 @@ AWS_S3_REGION=us-east-1
 AWS_S3_BUCKET_B3=
 ```
 
+**Archiving to a local folder instead of S3.** Set `B3_STORAGE_DIR` to an existing directory and every archive read and write goes there, under the same keys as in S3 (e.g. `<B3_STORAGE_DIR>/b3/tick_by_tick/rv/ticks/...`); the AWS variables are then unused. The folder is never created by the collector. On an NFS share, point it at a subdirectory of the export (not the mountpoint), so an unmounted share makes uploads fail instead of writing to the local disk, and mount the share `soft` so an unreachable server returns an error instead of hanging the run.
+
 To use this library from another project (e.g. `ibexQuant`, `DerivsLab`), install it as a dependency and copy the same four environment variables into that project's own `.env` — the library reads credentials from whichever process imports it, with no awareness of which project that is:
 
 ```bash

@@ -288,7 +288,7 @@ def main() -> None:
     args = _parse_args()
 
     bucket = settings.AWS_S3_BUCKET_B3
-    if not bucket:
+    if not bucket and not settings.B3_STORAGE_DIR:
         raise SystemExit("AWS_S3_BUCKET_B3 is not set (environment or .env).")
 
     sources = build_sources()

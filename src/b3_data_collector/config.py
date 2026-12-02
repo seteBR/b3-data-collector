@@ -50,12 +50,16 @@ class Settings:
         AWS region of the bucket. Default is ``"us-east-1"``.
     AWS_S3_BUCKET_B3 : str
         Name of the bucket that stores B3 data. Empty when not configured.
+    B3_STORAGE_DIR : str
+        Existing folder used instead of S3 when set (e.g. a directory inside
+        an NFS export). Never created by the collector. Empty means S3.
     """
 
     AWS_ACCESS_KEY_ID     : str = os.getenv("AWS_ACCESS_KEY_ID", "")
     AWS_SECRET_ACCESS_KEY : str = os.getenv("AWS_SECRET_ACCESS_KEY", "")
     AWS_S3_REGION         : str = os.getenv("AWS_S3_REGION", "us-east-1")
     AWS_S3_BUCKET_B3      : str = os.getenv("AWS_S3_BUCKET_B3", "")
+    B3_STORAGE_DIR        : str = os.getenv("B3_STORAGE_DIR", "")
 
 
 settings = Settings()
