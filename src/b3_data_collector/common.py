@@ -210,6 +210,28 @@ def build_s3_client() -> boto3.client:
     )
 
 
+def archive_reachable() -> bool:
+    """
+    Return ``True`` if the archive (S3 bucket or ``B3_STORAGE_DIR``) answers.
+
+    One cheap probe for a key that never exists: a 404 means the archive is
+    there. Anything else (a missing or dead NFS mount, S3 errors) is ``False``.
+    The daily runners use it to avoid walking their whole look-back window
+    against an archive that would fail, slowly, on every call.
+    """
+    try:
+        s3_object_exists(build_s3_client(), settings.AWS_S3_BUCKET_B3, "b3/.reachability-probe")
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] in ("403", "AccessDenied"):
+            return True  # S3 answered; HEAD of a missing key is 403 without s3:ListBucket
+        logger.warning("Archive unreachable: %s", exc)
+        return False
+    except BotoCoreError as exc:
+        logger.warning("Archive unreachable: %s", exc)
+        return False
+    return True
+
+
 def s3_object_exists(client: boto3.client, bucket: str, key: str) -> bool:
     """
     Check whether an object exists in S3 without downloading it.

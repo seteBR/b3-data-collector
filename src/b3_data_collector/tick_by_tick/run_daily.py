@@ -18,9 +18,10 @@ _SRC_DIR: Final[Path] = Path(__file__).resolve().parents[2]
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from b3_data_collector.common import today_b3
+from b3_data_collector.common import archive_reachable, today_b3
 from b3_data_collector.paths import LOGS_DIR
 from b3_data_collector.tick_by_tick._feed import FeedType
+from b3_data_collector.tick_by_tick._models import PipelineResult, StageStatus
 from b3_data_collector.tick_by_tick._retention import prune_local_files
 from b3_data_collector.tick_by_tick.pipeline import run_pipeline
 
@@ -29,6 +30,14 @@ from b3_data_collector.tick_by_tick.pipeline import run_pipeline
 UPLOAD_TO_S3         : Final[bool] = True
 OVERWRITE            : Final[bool] = False
 LOCAL_RETENTION_DAYS : Final[int]  = 28  # ~4 weeks: time to retry failed uploads locally
+# B3 serves exactly 28 days back (then 200 with an empty body = failure);
+# 21 leaves a week of margin. Archived dates are skipped.
+LOOKBACK_DAYS        : Final[int]  = 21
+
+
+def _real_failures(result: PipelineResult) -> int:
+    """Failed dates, not counting B3 404s (holidays): those are not errors here."""
+    return sum(1 for r in result.failed_dates if r.download is not StageStatus.UNAVAILABLE)
 
 
 # --- Logging setup ---
@@ -67,13 +76,23 @@ def main() -> None:
     logger.info("b3-data-collector — Tick-by-Tick Daily Pipeline starting")
     logger.info("=" * 60)
 
-    trade_date = today_b3() - timedelta(days=1)
-    logger.info("Target date: %s", trade_date)
+    # Every weekday of the look-back window, so a missed day is filled in by
+    # a later run (already-archived dates are skipped). With the archive
+    # down, only yesterday: each archive call can take minutes on a dead
+    # NFS mount, and the local copy waits for a later run to upload it.
+    today     = today_b3()
+    yesterday = today - timedelta(days=1)
+    if archive_reachable():
+        dates = (today - timedelta(days=LOOKBACK_DAYS), yesterday)
+        logger.info("Target dates: %s → %s", *dates)
+    else:
+        dates = yesterday
+        logger.warning("Archive unreachable — target date %s only", dates)
 
     # --- RV feed ---
     logger.info("--- Feed: %s ---", FeedType.RV.config.label)
     result_rv = run_pipeline(
-        dates        = trade_date,
+        dates        = dates,
         feed         = FeedType.RV,
         upload_to_s3 = UPLOAD_TO_S3,
         overwrite    = OVERWRITE,
@@ -82,7 +101,7 @@ def main() -> None:
     # --- DERIV feed ---
     logger.info("--- Feed: %s ---", FeedType.DERIV.config.label)
     result_deriv = run_pipeline(
-        dates        = trade_date,
+        dates        = dates,
         feed         = FeedType.DERIV,
         upload_to_s3 = UPLOAD_TO_S3,
         overwrite    = OVERWRITE,
@@ -96,11 +115,11 @@ def main() -> None:
     # Both summaries are already logged inside run_pipeline() (via
     # PipelineResult.summary). Exit non-zero if any feed had failures —
     # lets the scheduler flag failed runs at the OS level.
-    any_failed = result_rv.failed > 0 or result_deriv.failed > 0
-    if any_failed:
+    failed_rv, failed_deriv = _real_failures(result_rv), _real_failures(result_deriv)
+    if failed_rv or failed_deriv:
         logger.error(
             "Pipeline completed with failures — RV: %d  DERIV: %d",
-            result_rv.failed, result_deriv.failed,
+            failed_rv, failed_deriv,
         )
         sys.exit(1)
 
