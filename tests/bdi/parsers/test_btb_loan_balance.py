@@ -66,6 +66,34 @@ class TestReadBtbLoanBalance:
         assert df["donor_rate_avg"].iloc[1] == pytest.approx(0.0120)
 
 
+class TestThousandsSeparator:
+    """B3 writes contracts_count >= 1000 as "2.383" (real file 2026-12-02); dotted quantity/value cells are a robustness check."""
+
+    _CSV = (
+        "Descriptive paragraph line, discarded\n"
+        "Glossary link, discarded\n"
+        "\n"
+        ";;;;;;;;Taxa doador;;;Taxa tomador;;\n"
+        "Data;Código IF;Código ISIN;Empresa ou fundo;Mercado;Número de contratos;...\n"
+        "02/12/2026;ABEV3;BRABEVACNOR1;AMBEV S.A.;Registro;2.383;10754086;169591936,22;"
+        "0,10%;0,18%;0,70%;0,10%;0,18%;0,70%\n"
+        "02/12/2026;AAPL34;BRAAPLBDR004;APPLE INC.;Registro;378;1.131.074;1.280.199,58;"
+        "0,30%;0,30%;0,50%;0,30%;0,30%;0,50%\n"
+    ).encode("utf-8-sig")
+
+    def test_counts_with_thousands_separator_parse_as_integers(self):
+        df = read_btb_loan_balance(self._CSV)
+
+        assert df["contracts_count"].tolist() == [2383, 378]
+        assert df["assets_quantity"].tolist() == [10754086, 1131074]
+
+    def test_values_keep_decimal_comma_with_thousands_separator(self):
+        df = read_btb_loan_balance(self._CSV)
+
+        assert df["value_brl"].tolist() == pytest.approx([169591936.22, 1280199.58])
+        assert df["company_name"].tolist() == ["AMBEV S.A.", "APPLE INC."]
+
+
 class TestReadBdiReportFileDispatch:
     def test_dispatches_to_registered_parser(self):
         df = read_bdi_report_file(_SAMPLE_BTB_CSV, report_name="BTBLoanBalance")

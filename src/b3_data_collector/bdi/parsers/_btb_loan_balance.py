@@ -78,6 +78,7 @@ def read_btb_loan_balance(source: str | Path | bytes) -> pd.DataFrame:
         names=_COLUMN_NAMES,
         encoding="utf-8-sig",
         decimal=",",
+        thousands=".",  # B3 writes counts >= 1000 as "2.383" (seen 2026-12-02)
     )
 
     df["trade_date"] = pd.to_datetime(df["trade_date"], format="%d/%m/%Y")
