@@ -121,7 +121,8 @@ def read_instruments_derivatives(source: str | Path | bytes) -> pd.DataFrame:
         ``contract_multiplier`` and ``exercise_price`` are float64
         (B3's comma-decimal notation, e.g. "0,2", handled directly by
         ``decimal=","`` at read time); quantity/day-count columns are
-        nullable Int64; the two indicator columns are nullable boolean.
+        nullable Int64 (day counts >= 1000 arrive as "1.789", handled by
+        ``thousands="."``); the two indicator columns are nullable boolean.
     """
     buffer = io.BytesIO(source) if isinstance(source, bytes) else source
 
@@ -134,6 +135,7 @@ def read_instruments_derivatives(source: str | Path | bytes) -> pd.DataFrame:
         names=_COLUMN_NAMES,
         encoding="utf-8-sig",
         decimal=",",
+        thousands=".",  # day counts >= 1000 are written "1.789" (seen 2026-11-12 → 12-02)
         na_values=["-"],
         engine="python",
     )

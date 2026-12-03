@@ -127,6 +127,33 @@ class TestReadInstrumentsDerivatives:
         assert pd.isna(future_row["underlying_ticker_symbol_1"])
 
 
+class TestThousandsSeparator:
+    """B3 writes day counts >= 1000 as "1.789" (real files 2026-11-12 → 12-02: 807/807/1,979 cells)."""
+
+    _CSV = (
+        "Descriptive paragraph line, discarded\n"
+        "Glossary link, discarded\n"
+        "\n"
+        "Real column headers, discarded\n"
+        "DI1F33;DI1;DI de 1 dia;FINANCIAL;FUTURE;-;03/01/2033;F33;"
+        "02/01/2026;31/12/2032;-;-;-;-;BRBMEFD1F3X6;FFDCSX;-;-;-;0,2;1;1;BRL;Financial;"
+        "1.789;1.775;2.608;-;-;-;-;-;-;-;-;Price;-;-\n"
+        "Informamos que a tabela acima não será publicada no Boletim Completo\n"
+    ).encode("utf-8-sig")
+
+    def test_day_counts_with_thousands_separator_are_integers(self):
+        df = read_instruments_derivatives(self._CSV)
+
+        assert df["withdrawal_days"].tolist() == [1789]
+        assert df["working_days"].tolist() == [1775]
+        assert df["calendar_days"].tolist() == [2608]
+
+    def test_comma_decimal_still_parsed(self):
+        df = read_instruments_derivatives(self._CSV)
+
+        assert df["contract_multiplier"].tolist() == [0.2]
+
+
 class TestReadBdiReportFileDispatch:
     def test_dispatches_to_registered_parser(self):
         df = read_bdi_report_file(_SAMPLE_DERIVATIVES_CSV, report_name="InstrumentsDerivatives")
