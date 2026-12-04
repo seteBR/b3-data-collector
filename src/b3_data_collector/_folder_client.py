@@ -169,8 +169,17 @@ class FolderClient:
 
     def download_file(self, *, Bucket: str, Key: str, Filename: str) -> None:
         self._path(Key)
+        dest = Path(Filename)
+        # Copy to a side file and rename when complete, so a read error on
+        # the share never leaves a truncated local copy behind.
+        part = dest.with_name(f"{dest.name}.{uuid.uuid4().hex}.part")
         with self._errors("GetObject", missing_code="NoSuchKey"):
-            shutil.copyfile(self._object_file(Key), Filename)
+            try:
+                with self._object_file(Key).open("rb") as src, part.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                os.replace(part, dest)
+            finally:
+                part.unlink(missing_ok=True)
 
     def get_paginator(self, operation_name: str) -> _ListObjectsPaginator:
         if operation_name != "list_objects_v2":

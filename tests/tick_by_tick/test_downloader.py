@@ -186,3 +186,48 @@ class TestDownloadZipWithS3Upload:
         )
 
         assert s3_status is StageStatus.SKIPPED
+
+class _BrokenBody:
+    """File-like HTTP body that yields one chunk, then the connection drops."""
+
+    def __init__(self) -> None:
+        self._sent = False
+
+    def read(self, *_args, **_kwargs) -> bytes:
+        if not self._sent:
+            self._sent = True
+            return b"PK\x03\x04 first part of the zip"
+        raise requests.exceptions.ConnectionError("connection reset mid-download")
+
+
+class TestInterruptedDownload:
+    """A download cut off halfway must never be mistaken for a cached ZIP (Codex review 2026-12-04)."""
+
+    def test_interrupted_download_leaves_no_file(
+        self, requests_mock, rv_downloads_dir, sample_trade_date
+    ):
+        url = FeedType.RV.config.url_template.format(date=f"{sample_trade_date:%Y-%m-%d}")
+        requests_mock.get(url, body=_BrokenBody(), headers={"Content-Type": "application/zip"})
+
+        path, dl_status, _ = _downloader.download_zip(
+            trade_date=sample_trade_date, feed=FeedType.RV, upload_to_s3=False
+        )
+
+        assert dl_status is StageStatus.FAILED
+        assert path is None
+        assert list(rv_downloads_dir.iterdir()) == []
+
+    def test_next_run_downloads_again_after_interruption(
+        self, requests_mock, rv_downloads_dir, sample_trade_date
+    ):
+        url = FeedType.RV.config.url_template.format(date=f"{sample_trade_date:%Y-%m-%d}")
+        requests_mock.get(url, body=_BrokenBody(), headers={"Content-Type": "application/zip"})
+        _downloader.download_zip(trade_date=sample_trade_date, feed=FeedType.RV, upload_to_s3=False)
+
+        requests_mock.get(url, content=b"complete zip", headers={"Content-Type": "application/zip"})
+        path, dl_status, _ = _downloader.download_zip(
+            trade_date=sample_trade_date, feed=FeedType.RV, upload_to_s3=False
+        )
+
+        assert dl_status is StageStatus.SUCCESS
+        assert path.read_bytes() == b"complete zip"

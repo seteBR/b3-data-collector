@@ -138,10 +138,17 @@ def download_zip(
 
             save_path.parent.mkdir(parents=True, exist_ok=True)
 
-            with save_path.open("wb") as file_handle:
-                for chunk in response.iter_content(chunk_size=_CHUNK_SIZE):
-                    if chunk:
-                        file_handle.write(chunk)
+            # Write to a side file and rename only when complete: a download
+            # cut off halfway must never look like a cached ZIP to a later run.
+            part_path = save_path.with_name(save_path.name + ".part")
+            try:
+                with part_path.open("wb") as file_handle:
+                    for chunk in response.iter_content(chunk_size=_CHUNK_SIZE):
+                        if chunk:
+                            file_handle.write(chunk)
+                part_path.replace(save_path)
+            finally:
+                part_path.unlink(missing_ok=True)
 
     except requests.RequestException as exc:
         logger.error(

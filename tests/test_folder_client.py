@@ -247,3 +247,25 @@ def test_unreadable_subdirectory_fails_listing(client, root):
         assert _code(exc_info) == "InternalError"
     finally:
         (root / "b3/w/locked").chmod(0o755)
+
+
+def test_download_file_read_failure_leaves_no_truncated_file(client, tmp_path, monkeypatch):
+    """An NFS read error mid-copy must not leave a partial local file (Codex review 2026-12-04)."""
+    _put(client, "b3/x.zip", b"0123456789")
+    target = tmp_path / "local" / "x.zip"
+    target.parent.mkdir()
+
+    def fail_after_partial_write(src, dst, *args, **kwargs):
+        out = dst if hasattr(dst, "write") else open(dst, "wb")
+        out.write(b"0123")
+        out.flush()
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(_folder_client.shutil, "copyfile", fail_after_partial_write)
+    monkeypatch.setattr(_folder_client.shutil, "copyfileobj", fail_after_partial_write)
+
+    with pytest.raises(ClientError) as exc_info:
+        client.download_file(Bucket="b", Key="b3/x.zip", Filename=str(target))
+
+    assert _code(exc_info) == "InternalError"
+    assert list(target.parent.iterdir()) == []
