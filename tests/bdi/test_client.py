@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 import requests
 
+from b3_data_collector.bdi import _client
 from b3_data_collector.bdi._client import _BDI_EXPORT_URL, fetch_report_csv
 
 
@@ -60,3 +61,26 @@ class TestFetchReportCsv:
         assert sent_json["Name"] == "DailyAverageStocks"
         assert sent_json["Date"] == f"{sample_trade_date:%Y-%m-%d}"
         assert sent_json["FinalDate"] == f"{sample_trade_date:%Y-%m-%d}"
+
+class TestTimeout:
+    """Big reports (OpenPositionsEquities, MarginScenarios, Renewals, BTBTrade) take ~55 s at B3
+    before the first byte; with 60 s they timed out on most days (2026-12-04 runs)."""
+
+    def test_default_timeout_gives_slow_reports_room(self, monkeypatch, sample_trade_date):
+        seen = {}
+
+        class _Resp:
+            status_code = 200
+            content = b"a;b\n1;2\n" * 4
+
+            def raise_for_status(self):
+                pass
+
+        def fake_post(url, json, timeout):
+            seen["timeout"] = timeout
+            return _Resp()
+
+        monkeypatch.setattr(_client.requests, "post", fake_post)
+        _client.fetch_report_csv("OpenPositionsEquities", sample_trade_date)
+
+        assert seen["timeout"] >= 180

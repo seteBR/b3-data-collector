@@ -35,7 +35,7 @@ _BDI_EXPORT_URL: Final[str] = (
     "https://arquivos.b3.com.br/bdi/table/export/csv?lang=pt-BR"
 )
 
-_REQUEST_TIMEOUT   : Final[int] = 60   # seconds; some large reports are slow
+_REQUEST_TIMEOUT   : Final[int] = 300  # seconds; big reports take ~55 s before the first byte (2026-12-04)
 _MIN_CONTENT_BYTES : Final[int] = 10   # below this the response is empty/error
 
 
@@ -56,7 +56,7 @@ def fetch_report_csv(
     trade_date : date
         Trading date to request.
     timeout : int, optional
-        HTTP request timeout in seconds. Default is ``60``.
+        HTTP request timeout in seconds. Default is ``300``.
 
     Returns
     -------
