@@ -21,6 +21,7 @@ from typing import Final
 from zoneinfo import ZoneInfo
 
 import boto3
+import requests
 from botocore.exceptions import BotoCoreError, ClientError
 
 from ._folder_client import FolderClient
@@ -208,6 +209,29 @@ def build_s3_client() -> boto3.client:
         aws_access_key_id     = settings.AWS_ACCESS_KEY_ID,
         aws_secret_access_key = settings.AWS_SECRET_ACCESS_KEY,
     )
+
+
+def send_alert(text: str) -> None:
+    """
+    Tell the operator, best-effort: a failing channel is logged, never raised.
+
+    Telegram (``TELEGRAM_BOT_TOKEN`` + ``TELEGRAM_CHAT_ID``) is skipped when
+    unset. The token is part of the URL, so errors are logged without it.
+    """
+    token, chat = settings.TELEGRAM_BOT_TOKEN, settings.TELEGRAM_CHAT_ID
+    if not (token and chat):
+        logger.warning("Alert not sent (Telegram not configured): %s", text)
+        return
+    try:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json    = {"chat_id": chat, "text": text},
+            timeout = 10,
+        )
+        if response.status_code != 200:
+            logger.error("Telegram alert failed: HTTP %s", response.status_code)
+    except requests.RequestException as exc:
+        logger.error("Telegram alert failed: %s", type(exc).__name__)
 
 
 def archive_reachable() -> bool:

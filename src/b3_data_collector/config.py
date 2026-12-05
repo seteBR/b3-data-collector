@@ -53,6 +53,10 @@ class Settings:
     B3_STORAGE_DIR : str
         Existing folder used instead of S3 when set (e.g. a directory inside
         an NFS export). Never created by the collector. Empty means S3.
+    TELEGRAM_BOT_TOKEN : str
+        Bot token for operator alerts (``common.send_alert``). Empty skips Telegram.
+    TELEGRAM_CHAT_ID : str
+        Chat that receives the alerts. Empty skips Telegram.
     """
 
     AWS_ACCESS_KEY_ID     : str = os.getenv("AWS_ACCESS_KEY_ID", "")
@@ -60,6 +64,8 @@ class Settings:
     AWS_S3_REGION         : str = os.getenv("AWS_S3_REGION", "us-east-1")
     AWS_S3_BUCKET_B3      : str = os.getenv("AWS_S3_BUCKET_B3", "")
     B3_STORAGE_DIR        : str = os.getenv("B3_STORAGE_DIR", "")
+    TELEGRAM_BOT_TOKEN    : str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    TELEGRAM_CHAT_ID      : str = os.getenv("TELEGRAM_CHAT_ID", "")
 
 
 settings = Settings()
