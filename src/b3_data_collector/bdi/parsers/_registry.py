@@ -11,10 +11,16 @@ enumerate reports — the mapping is built as a side effect of importing
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
+
+from ._common import REPAIRED_SUB_BLOCKS_ATTR
+
+logger = logging.getLogger(__name__)
 
 ParserFunc = Callable[[str | Path | bytes], pd.DataFrame]
 
@@ -53,9 +59,19 @@ def register_parser(report_name: str) -> Callable[[ParserFunc], ParserFunc]:
     return decorator
 
 
-def read_bdi_report_file(source: str | Path | bytes, report_name: str) -> pd.DataFrame:
+def read_bdi_report_file(
+    source      : str | Path | bytes,
+    report_name : str,
+    *,
+    trade_date  : date | None = None,
+) -> pd.DataFrame:
     """
     Parse any BDI report whose parser is registered.
+
+    When the parser repaired a known B3 export defect (lines repeated in
+    the file, see ``_blocks``), a warning names the report, the date and
+    the repaired parts: the file in S3 is corrupt, and whoever reads it
+    should know the values came from a repair.
 
     Parameters
     ----------
@@ -63,6 +79,9 @@ def read_bdi_report_file(source: str | Path | bytes, report_name: str) -> pd.Dat
         Path to a downloaded CSV, or its raw bytes.
     report_name : str
         The report's ``api_name`` (e.g. ``"BTBLoanBalance"``).
+    trade_date : date | None, optional
+        Date of the file, only for the warning. ``read_bdi_report`` passes
+        it; direct callers may.
 
     Returns
     -------
@@ -82,4 +101,15 @@ def read_bdi_report_file(source: str | Path | bytes, report_name: str) -> pd.Dat
             "See b3_data_collector.bdi.parsers package docstring to add one."
         ) from None
 
-    return parser(source)
+    frame = parser(source)
+    repaired = frame.attrs.get(REPAIRED_SUB_BLOCKS_ATTR)
+    if repaired:
+        logger.warning(
+            "'%s' %s: B3 repeated the lines of %d sub-block(s) in the file; the copies "
+            "were identical and were removed on read: %s",
+            report_name,
+            trade_date if trade_date is not None else "(date not given)",
+            len(repaired),
+            ", ".join(repaired),
+        )
+    return frame

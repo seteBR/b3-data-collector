@@ -103,7 +103,11 @@ def test_ticks_dead_archive_falls_back_to_yesterday(ticks_runner, monkeypatch):
 
 def test_bdi_runner_processes_21_day_window(bdi_runner):
     assert _exit_code(bdi_daily) == 0
-    assert [c["dates"] for c in bdi_runner] == [WINDOW]
+    # BDI asks for the weekdays only (upstream's last_business_days): the same
+    # 21-day span, without the weekend placeholders.
+    [dates] = [c["dates"] for c in bdi_runner]
+    assert (dates[0], dates[-1]) == WINDOW
+    assert len(dates) == 15 and all(d.weekday() < 5 for d in dates)
     assert bdi_runner[0].get("overwrite", False) is False
 
 

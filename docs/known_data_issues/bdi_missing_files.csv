@@ -1,0 +1,7 @@
+report,date,weekday,cause,attempts
+OpenPositionsEquities,2026-11-04,Wed,no_result_on_recharge,"no file from the daily run; manual recharge 2026-12-14: B3 answered 'Nenhum resultado'"
+OpenPositionsEquities,2026-11-05,Thu,no_result_on_recharge,"no file from the daily run; manual recharge 2026-12-14: B3 answered 'Nenhum resultado'"
+OpenPositionsEquities,2026-11-09,Mon,no_result_on_recharge,"no file from the daily run; manual recharge 2026-12-14: B3 answered 'Nenhum resultado'"
+OpenPositionsEquities,2026-11-12,Thu,no_result_on_recharge,"no file from the daily run; manual recharge 2026-12-14: B3 answered 'Nenhum resultado'"
+OpenPositionsEquities,2026-11-17,Tue,read_timeout,"no file from the daily run; manual recharges 2026-12-14 and 2026-12-15: read timeout (60 s)"
+OpenPositionsEquities,2026-11-18,Wed,read_timeout,"no file from the daily run; manual recharges 2026-12-14 and 2026-12-15: read timeout (60 s)"

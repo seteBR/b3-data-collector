@@ -1,80 +1,77 @@
 # src/b3_data_collector/bdi/parsers/_instruments_derivatives.py
 
-"""Parser for InstrumentsDerivatives ("Cadastro de instrumentos")."""
+"""
+Parser for InstrumentsDerivatives ("Cadastro de instrumentos", Derivativos).
+
+Declares the report's schema; parsing and every check live in
+``_common.read_bdi_table``. Column origins, types and observed codes are
+documented in ``docs/bdi/instruments_derivatives.md``.
+"""
 
 from __future__ import annotations
 
-import io
 from pathlib import Path
 from typing import Final
 
 import pandas as pd
 
+from ._common import TABLE_FOOTER, ColumnKind, ColumnSpec, ReportSchema, read_bdi_table
 from ._registry import register_parser
 
-_COLUMN_NAMES: Final[list[str]] = [
-    "ticker_symbol",
-    "asset_code",
-    "asset_description",
-    "segment",
-    "market",
-    "category",
-    "expiration_date",
-    "expiration_code",
-    "trading_start_date",
-    "trading_end_date",
-    "base_code",
-    "conversion_criteria",
-    "maturity_date_target",
-    "required_conversion_indicator",
-    "isin_code",
-    "cfi_code",
-    "delivery_notice_start_date",
-    "delivery_notice_end_date",
-    "option_type",
-    "contract_multiplier",
-    "asset_quotation_quantity",
-    "allocation_lot_size",
-    "trading_currency",
-    "delivery_type",
-    "withdrawal_days",
-    "working_days",
-    "calendar_days",
-    "rollover_base_price",
-    "opening_future_position_day",
-    "side_type_code_1",
-    "underlying_ticker_symbol_1",
-    "side_type_code_2",
-    "underlying_ticker_symbol_2",
-    "exercise_price",
-    "option_style",
-    "value_type",
-    "premium_upfront_indicator",
-    "opening_position_limit_date",
-]
+_TEXT      : Final[ColumnKind] = ColumnKind.TEXT
+_DATE      : Final[ColumnKind] = ColumnKind.DATE
+_INTEGER   : Final[ColumnKind] = ColumnKind.INTEGER
+_THOUSANDS : Final[ColumnKind] = ColumnKind.INTEGER_THOUSANDS
+_DECIMAL   : Final[ColumnKind] = ColumnKind.DECIMAL
+_BOOLEAN   : Final[ColumnKind] = ColumnKind.BOOLEAN
 
-_DATE_COLUMNS: Final[tuple[str, ...]] = (
-    "expiration_date",
-    "trading_start_date",
-    "trading_end_date",
-    "maturity_date_target",
-    "delivery_notice_start_date",
-    "delivery_notice_end_date",
-    "opening_position_limit_date",
-)
-
-_INT_COLUMNS: Final[tuple[str, ...]] = (
-    "asset_quotation_quantity",
-    "allocation_lot_size",
-    "withdrawal_days",
-    "working_days",
-    "calendar_days",
-    "opening_future_position_day",
-)
-
-_BOOLEAN_COLUMNS: Final[tuple[str, ...]] = (
-    "required_conversion_indicator",
-    "premium_upfront_indicator",
+SCHEMA: Final[ReportSchema] = ReportSchema(
+    report  = "InstrumentsDerivatives",
+    footer  = TABLE_FOOTER,
+    columns = (
+        ColumnSpec("Instrumento financeiro",          "ticker_symbol",                 _TEXT),
+        ColumnSpec("Ativo",                           "asset_code",                    _TEXT),
+        ColumnSpec("Descrição do ativo",              "asset_description",             _TEXT),
+        ColumnSpec("Segmento",                        "segment",                       _TEXT),
+        ColumnSpec("Mercado",                         "market",                        _TEXT),
+        ColumnSpec("Categoria",                       "category",                      _TEXT),
+        ColumnSpec("Data de expiração",               "expiration_date",               _DATE),
+        ColumnSpec("Código de expiração",             "expiration_code",               _TEXT),
+        ColumnSpec("Data início negócio",             "trading_start_date",            _DATE),
+        ColumnSpec("Data fim negócio",                "trading_end_date",              _DATE),
+        ColumnSpec("Código-base",                     "base_code",                     _INTEGER),
+        ColumnSpec("Critério de conversão",           "conversion_criteria",           _TEXT),
+        # Despite B3's header ("Data de..."), this is a number of points at
+        # maturity (e.g. 100000), not a date. Name kept for compatibility.
+        ColumnSpec("Data de maturidade alvo",         "maturity_date_target",          _INTEGER),
+        ColumnSpec("Indicador de conversão",          "required_conversion_indicator", _BOOLEAN),
+        ColumnSpec("Código ISIN",                     "isin_code",                     _TEXT),
+        ColumnSpec("Código CFI",                      "cfi_code",                      _TEXT),
+        ColumnSpec("Data início aviso de entrega",    "delivery_notice_start_date",    _DATE),
+        ColumnSpec("Data fim aviso de entrega",       "delivery_notice_end_date",      _DATE),
+        ColumnSpec("Tipo de opção",                   "option_type",                   _TEXT),
+        ColumnSpec("Multiplicador do contrato",       "contract_multiplier",           _DECIMAL),
+        ColumnSpec("Quantidade de ativos",            "asset_quotation_quantity",      _INTEGER),
+        ColumnSpec("Tamanho de lote de alocação",     "allocation_lot_size",           _INTEGER),
+        ColumnSpec("Moeda negociada",                 "trading_currency",              _TEXT),
+        ColumnSpec("Tipo de entrega",                 "delivery_type",                 _TEXT),
+        # The three day counts are the only columns where B3 writes a
+        # thousands separator ("1.114" for long-dated rate contracts).
+        ColumnSpec("Dias de saque",                   "withdrawal_days",               _THOUSANDS),
+        ColumnSpec("Dias úteis",                      "working_days",                  _THOUSANDS),
+        ColumnSpec("Dias corridos",                   "calendar_days",                 _THOUSANDS),
+        ColumnSpec("Preço base valor estratégia",     "rollover_base_price",           _TEXT),
+        ColumnSpec("Dias para posição futura",        "opening_future_position_day",   _INTEGER),
+        ColumnSpec("Código tipo estratégia 1",        "side_type_code_1",              _TEXT),
+        ColumnSpec("Símbolo subjacente 1",            "underlying_ticker_symbol_1",    _TEXT),
+        ColumnSpec("Código tipo estratégia 2",        "side_type_code_2",              _TEXT),
+        ColumnSpec("Símbolo subjacente 2",            "underlying_ticker_symbol_2",    _TEXT),
+        ColumnSpec("Preço de exercício",              "exercise_price",                _DECIMAL),
+        ColumnSpec("Estilo de opção",                 "option_style",                  _TEXT),
+        ColumnSpec("Tipo de valor",                   "value_type",                    _TEXT),
+        ColumnSpec("Indicador de prêmio antecipado",  "premium_upfront_indicator",     _BOOLEAN),
+        ColumnSpec("Data limite posições em aberto",  "opening_position_limit_date",   _DATE),
+    ),
 )
 
 
@@ -83,31 +80,9 @@ def read_instruments_derivatives(source: str | Path | bytes) -> pd.DataFrame:
     """
     Parse an "InstrumentsDerivatives" (Cadastro de instrumentos) BDI report.
 
-    File layout, as exported from B3 (';'-separated, UTF-8 with BOM):
-
-        Row 1   : long descriptive paragraph — discarded
-        Row 2   : glossary link — discarded
-        Row 3   : blank — discarded
-        Row 4   : actual column headers — discarded, replaced by canonical names
-        Row 5+  : one row per derivative instrument (futures, options, and
-                  rollover/spread strategies)
-        Last row: disclaimer footer, not a data row — discarded
-
-    Same trailing-footer shape as ``InstrumentsEquities``, so this parser
-    reuses the same ``skipfooter=1`` / Python-engine trade-off already
-    measured as negligible on files of this size. See
-    ``_instruments_equities.read_instruments_equities`` for the reasoning.
-
-    Every column may contain ``"-"`` as B3's "not applicable" marker,
-    parsed here as a universal null across all 38 columns via
-    ``na_values``. Unlike ``InstrumentsEquities``, no ``"31/12/9999"``
-    perpetual-expiry sentinel was observed in this report — derivatives
-    always carry a contractual maturity, so every date column here is
-    expected to resolve to a real date or a null, never the sentinel.
-
-    Two columns are strategy "legs" (``side_type_code_1/2`` and
-    ``underlying_ticker_symbol_1/2``), populated only for rollover and
-    spread instruments; they're null for plain futures and options.
+    A daily snapshot of every listed derivative: futures, options on
+    futures and on spot, and strategies (rollovers, spreads). One row per
+    instrument, every row and column kept.
 
     Parameters
     ----------
@@ -117,36 +92,14 @@ def read_instruments_derivatives(source: str | Path | bytes) -> pd.DataFrame:
     Returns
     -------
     pd.DataFrame
-        One row per derivative instrument. Date columns are datetime64;
-        ``contract_multiplier`` and ``exercise_price`` are float64
-        (B3's comma-decimal notation, e.g. "0,2", handled directly by
-        ``decimal=","`` at read time); quantity/day-count columns are
-        nullable Int64 (day counts >= 1000 arrive as "1.789", handled by
-        ``thousands="."``); the two indicator columns are nullable boolean.
+        The 38 columns of ``SCHEMA``. Dates are ``datetime64[us]`` with
+        ``31/12/9999`` kept as a real date; see
+        ``docs/bdi/instruments_derivatives.md``. Empty, with the same
+        columns, for a "Nenhum resultado" day.
+
+    Raises
+    ------
+    BDIFormatError
+        If the file does not match ``SCHEMA``.
     """
-    buffer = io.BytesIO(source) if isinstance(source, bytes) else source
-
-    df = pd.read_csv(
-        buffer,
-        sep=";",
-        skiprows=4,
-        skipfooter=1,
-        header=None,
-        names=_COLUMN_NAMES,
-        encoding="utf-8-sig",
-        decimal=",",
-        thousands=".",  # day counts >= 1000 are written "1.789" (seen 2026-11-12 → 12-02)
-        na_values=["-"],
-        engine="python",
-    )
-
-    for col in _DATE_COLUMNS:
-        df[col] = pd.to_datetime(df[col], format="%d/%m/%Y", errors="coerce")
-
-    for col in _INT_COLUMNS:
-        df[col] = df[col].astype("Int64")
-
-    for col in _BOOLEAN_COLUMNS:
-        df[col] = df[col].astype("boolean")
-
-    return df
+    return read_bdi_table(source, SCHEMA)

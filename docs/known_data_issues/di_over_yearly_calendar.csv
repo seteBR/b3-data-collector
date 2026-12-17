@@ -1,0 +1,68 @@
+date,weekday,kind,holiday,likely_cause
+1986-03-07,Fri,no_row_not_holiday,,first days of the series
+1986-03-11,Tue,no_row_not_holiday,,first days of the series
+1986-03-13,Thu,no_row_not_holiday,,first days of the series
+1986-03-27,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1986-05-26,Mon,no_row_not_holiday,,Corpus Christi (1986-05-29) commemorated on this Monday (Lei 7.320/1985)
+1986-05-29,Thu,holiday_with_row,Corpus Christi,commemorated on Monday 1986-05-26 (Lei 7.320/1985)
+1987-03-25,Wed,no_row_not_holiday,,not identified
+1987-03-26,Thu,no_row_not_holiday,,not identified
+1987-03-27,Fri,no_row_not_holiday,,not identified
+1987-03-30,Mon,no_row_not_holiday,,not identified
+1987-03-31,Tue,no_row_not_holiday,,not identified
+1987-04-01,Wed,no_row_not_holiday,,not identified
+1987-04-16,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1987-04-20,Mon,no_row_not_holiday,,Tiradentes (1987-04-21) commemorated on this Monday (Lei 7.320/1985)
+1987-04-21,Tue,holiday_with_row,Tiradentes,commemorated on Monday 1987-04-20 (Lei 7.320/1985)
+1987-06-15,Mon,no_row_not_holiday,,Corpus Christi (1987-06-18) commemorated on this Monday (Lei 7.320/1985)
+1987-06-18,Thu,holiday_with_row,Corpus Christi,commemorated on Monday 1987-06-15 (Lei 7.320/1985)
+1988-03-31,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1988-04-18,Mon,no_row_not_holiday,,Tiradentes (1988-04-21) commemorated on this Monday (Lei 7.320/1985)
+1988-04-21,Thu,holiday_with_row,Tiradentes,commemorated on Monday 1988-04-18 (Lei 7.320/1985)
+1988-05-13,Fri,no_row_not_holiday,,not identified
+1988-05-30,Mon,no_row_not_holiday,,Corpus Christi (1988-06-02) commemorated on this Monday (Lei 7.320/1985)
+1988-06-02,Thu,holiday_with_row,Corpus Christi,commemorated on Monday 1988-05-30 (Lei 7.320/1985)
+1988-10-10,Mon,no_row_not_holiday,,Nossa Senhora Aparecida (1988-10-12) commemorated on this Monday (Lei 7.320/1985)
+1988-10-12,Wed,holiday_with_row,Nossa Senhora Aparecida,commemorated on Monday 1988-10-10 (Lei 7.320/1985)
+1988-10-31,Mon,no_row_not_holiday,,Finados (1988-11-02) commemorated on this Monday (Lei 7.320/1985)
+1988-11-02,Wed,holiday_with_row,Finados,commemorated on Monday 1988-10-31 (Lei 7.320/1985)
+1989-01-16,Mon,no_row_not_holiday,,likely bank holiday of Plano Verão (rules in force from 1989-01-16); not confirmed
+1989-01-17,Tue,no_row_not_holiday,,likely bank holiday of Plano Verão; not confirmed
+1989-03-23,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1989-04-17,Mon,no_row_not_holiday,,Tiradentes (1989-04-21) commemorated on this Monday (Lei 7.320/1985)
+1989-04-21,Fri,holiday_with_row,Tiradentes,commemorated on Monday 1989-04-17 (Lei 7.320/1985)
+1989-06-12,Mon,no_row_not_holiday,,not identified
+1989-10-03,Tue,no_row_not_holiday,,not identified
+1989-10-09,Mon,no_row_not_holiday,,Nossa Senhora Aparecida (1989-10-12) commemorated on this Monday (Lei 7.320/1985)
+1989-10-12,Thu,holiday_with_row,Nossa Senhora Aparecida,commemorated on Monday 1989-10-09 (Lei 7.320/1985)
+1989-10-30,Mon,no_row_not_holiday,,Finados (1989-11-02) commemorated on this Monday (Lei 7.320/1985)
+1990-03-14,Wed,no_row_not_holiday,,three-day bank holiday around Plano Collor I (1990-03-14 to 16)
+1990-03-15,Thu,no_row_not_holiday,,three-day bank holiday around Plano Collor I (1990-03-14 to 16)
+1990-03-16,Fri,no_row_not_holiday,,three-day bank holiday around Plano Collor I (1990-03-14 to 16)
+1990-04-12,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1990-10-03,Wed,no_row_not_holiday,,general election day
+1990-10-08,Mon,no_row_not_holiday,,Nossa Senhora Aparecida (1990-10-12) commemorated on this Monday (Lei 7.320/1985)
+1990-10-12,Fri,holiday_with_row,Nossa Senhora Aparecida,commemorated on Monday 1990-10-08 (Lei 7.320/1985)
+1990-12-24,Mon,no_row_not_holiday,,Christmas Eve
+1991-02-01,Fri,no_row_not_holiday,,likely bank holiday of Plano Collor II (announced 1991-01-31); not confirmed
+1991-03-28,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1991-12-24,Tue,no_row_not_holiday,,Christmas Eve
+1992-03-04,Wed,no_row_not_holiday,,Ash Wednesday (Quarta-feira de Cinzas)
+1992-04-16,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1992-12-24,Thu,no_row_not_holiday,,Christmas Eve
+1993-02-24,Wed,no_row_not_holiday,,Ash Wednesday (Quarta-feira de Cinzas)
+1993-04-08,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1993-11-24,Wed,no_row_not_holiday,,not identified
+1993-12-24,Fri,no_row_not_holiday,,Christmas Eve
+1994-02-16,Wed,no_row_not_holiday,,Ash Wednesday (Quarta-feira de Cinzas)
+1994-03-31,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1994-07-01,Fri,no_row_not_holiday,,not identified
+1994-10-03,Mon,no_row_not_holiday,,general election day
+1995-04-13,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1996-04-04,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1996-10-03,Thu,no_row_not_holiday,,municipal election day
+1996-12-24,Tue,no_row_not_holiday,,Christmas Eve
+1997-03-27,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1997-12-24,Wed,no_row_not_holiday,,Christmas Eve
+1998-04-09,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)
+1999-04-01,Thu,no_row_not_holiday,,Holy Thursday (Quinta-feira Santa)

@@ -1,0 +1,18 @@
+﻿Lista todos os derivativos de renda variável disponíveis, com suas características e especificações. Os detalhes sobre as regras utilizadas, bem como a definição de cada um dos campos, estão disponíveis no 
+Glossário;https://www.b3.com.br/data/files/52/74/1E/14/4BA6D8103152D4C8AC094EA8/Glossario%20InstrumentsConsolidatedFile%202024.pdf
+
+Instrumento financeiro;Ativo;Descrição do ativo;Segmento;Mercado;Categoria;Data de expiração;Código de expiração;Data início negócio;Data fim negócio;Código-base;Critério de conversão;Data de maturidade alvo;Indicador de conversão;Código ISIN;Código CFI;Data início aviso de entrega;Data fim aviso de entrega;Tipo de opção;Multiplicador do contrato;Quantidade de ativos;Tamanho de lote de alocação;Moeda negociada;Tipo de entrega;Dias de saque;Dias úteis;Dias corridos;Preço base valor estratégia;Dias para posição futura;Código tipo estratégia 1;Símbolo subjacente 1;Código tipo estratégia 2;Símbolo subjacente 2;Preço de exercício;Estilo de opção;Tipo de valor;Indicador de prêmio antecipado;Data limite posições em aberto
+ABEVOF27;ABEVO;FUTURO DE ABEV3;FINANCIAL;FUTURE;STOCK FUTURE;15/01/2027;F27;16/11/2026;15/01/2027;-;-;-;-;BRABEV310043;FFSCSX;-;-;-;1;1;100;BRL;Financial;33;31;49;-;-;-;-;-;-;-;-;Price;-;-
+AF1Z26F27;AF1;ROLAGEM DE AFS;FINANCIAL;FUTURE;ROLLOVER;15/12/2026;Z6F7;17/11/2026;14/12/2026;-;-;-;-;BRBMEFAF1268;KFXXXX;-;-;-;-;-;1;ZAR;-;-;-;-;Last Price;-;BUYI;AFSF27;SELL;AFSZ26;-;-;-;-;-
+BBC0001Z26P056000;BBC;Opções Binárias de BIT à Vista;FINANCIAL;OPTIONS ON SPOT;-;01/12/2026;ZVD8;25/11/2026;01/12/2026;-;-;-;-;BRBMEFB2CYQ6;OPEMCS;-;-;Put;1;1;1;BRL;-;2;2;4;-;-;-;-;-;-;56000;EURO;-;true;30/11/2026
+BBC0027X26C059000;BBC;Opções Binárias de BIT à Vista;FINANCIAL;OPTIONS ON SPOT;-;27/11/2026;XV97;20/11/2026;27/11/2026;-;-;-;-;BRBMEFBC4Y99;OCEMCS;-;-;Call;1;1;1;BRL;-;;;;-;-;-;-;-;-;59000;EURO;-;true;26/11/2026
+BGIF27C033000;BGI;Boi Gordo;AGRIBUSINESS;OPTIONS ON FUTURE;-;29/01/2027;FWKX;23/09/2026;29/01/2027;-;-;-;-;BRBMEFBC0486;OCAFPS;-;-;Call;330;1;1;BRL;-;43;41;63;-;-;-;-;-;-;330;AMER;-;True;28/01/2027
+CNLF27;CNL;FUTURO CONILON;AGRIBUSINESS;FUTURE;-;21/01/2027;F27;09/09/2026;21/01/2027;-;-;-;-;BRBMEFCNL1I8;FCMPSX;05/01/2027;21/01/2027;-;100;1;1;BRL;Physical Delivery;37;35;55;-;-;-;-;-;-;-;-;Price;-;-
+CSD2;CSD;CASADO DE DÓLAR;FINANCIAL;FUTURE;-;31/12/9999;CSD2;30/10/2026;31/12/9999;-;-;-;-;BRBMEFCSD009;KFXXXX;-;-;-;-;-;;BRL;-;-;-;-;-;-;SELL;DOLZ26;BUYI;USDP0002;-;-;-;-;-
+DAIF27K27;DAI;EDS de DAP - DV01;FINANCIAL;FUTURE;EDS DV01;15/01/2027;F7K7;30/05/2025;14/01/2027;-;-;-;-;BRBMEFDAI0Y6;KFXXXX;-;-;-;-;-;5;BRL;-;-;-;-;-;-;SELL;DAPF27;BUYI;DAPK27;-;-;-;-;-
+DAPK31;DAP;Cupom de IPCA;FINANCIAL;FUTURE;-;15/05/2031;K31;15/01/2026;14/05/2031;252;Exponential;100000;true;BRBMEFDAP5E8;FFDCSX;-;-;-;0,00025;1;1;BRL;Financial;1.114;1.105;1.630;-;-;-;-;-;-;-;-;Rate;-;-
+DITF27;DIT;DIT - TAS DI1;FINANCIAL;FUTURE;61;04/01/2027;F27;25/11/2022;30/12/2026;-;-;-;-;BRBMEFDIT095;KMXXXX;-;-;-;-;-;1;BRL;-;-;-;-;-;-;BUYI;DI1F27;-;-;-;-;-;-;-
+FRP0;FRP;Forward Points com Dólar Comercial;FINANCIAL;FUTURE;FORWARD POINTS;29/12/2026;FRP0;27/11/2026;29/12/2026;-;-;-;-;BRBMEFFRP099;KFMCSX;-;-;-;1000;-;1;BRL;-;-;-;-;-;;BUYI;DOLF27;-;-;-;-;-;-;-
+ISPH27;ISP;BVMF de Índice S&P500;FINANCIAL;FUTURE;-;19/03/2027;H27;16/03/2026;19/03/2027;-;-;-;false;BRBMEFISP1R4;FFICSX;-;-;-;50;1;1;USD;Financial;76;74;112;-;-;-;-;-;-;-;-;Price;-;-
+WINZ26;WIN;Minicontrato de Ibovespa;FINANCIAL;FUTURE;-;16/12/2026;Z26;16/12/2024;16/12/2026;-;-;-;-;BRBMEFWIN3R6;FFICSX;-;-;-;0,2;1;1;BRL;Financial;13;13;19;-;-;-;-;-;-;-;-;Price;-;-
+Informamos que a tabela acima não será publicada no Boletim Completo na versão em PDF

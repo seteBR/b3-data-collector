@@ -51,6 +51,20 @@ def _client_error(code: str, message: str, operation: str) -> ClientError:
     return ClientError({"Error": {"Code": code, "Message": message}}, operation)
 
 
+def _etag(st: os.stat_result) -> str:
+    # Writes replace the file (new inode, new mtime), so this changes with
+    # every new version of an object, like S3's ETag; it costs no read.
+    return f'"{st.st_ino:x}-{st.st_mtime_ns:x}-{st.st_size:x}"'
+
+
+class _Body(io.BytesIO):
+    """``BytesIO`` with the ``iter_chunks`` of botocore's ``StreamingBody``."""
+
+    def iter_chunks(self, chunk_size: int = 1024) -> Iterator[bytes]:
+        while chunk := self.read(chunk_size):
+            yield chunk
+
+
 class FolderClient:
     """
     S3 client stand-in that stores objects as files under ``root``.
@@ -150,7 +164,14 @@ class FolderClient:
         with self._errors("PutObject"):
             self._write(Key, Fileobj)
 
-    def get_object(self, *, Bucket: str, Key: str, Range: str | None = None) -> dict[str, Any]:
+    def get_object(
+        self,
+        *,
+        Bucket  : str,
+        Key     : str,
+        Range   : str | None = None,
+        IfMatch : str | None = None,
+    ) -> dict[str, Any]:
         length = None
         if Range is not None:
             if not Range.startswith(_SUFFIX_RANGE_PREFIX):
@@ -161,11 +182,43 @@ class FolderClient:
         with self._errors("GetObject", missing_code="NoSuchKey"):
             path = self._object_file(Key)
             with path.open("rb") as handle:
+                # ETag and bytes come from the same open file, so they always
+                # describe the same version even if the object is replaced.
+                st = os.fstat(handle.fileno())
+                etag = _etag(st)
+                if IfMatch is not None and IfMatch != etag:
+                    raise _client_error(
+                        "PreconditionFailed", f"{Key} changed (ETag {etag} != {IfMatch})",
+                        "GetObject",
+                    )
                 if length is not None:
                     # Like S3, a suffix longer than the object returns all of it.
-                    handle.seek(max(path.stat().st_size - length, 0))
+                    handle.seek(max(st.st_size - length, 0))
                 data = handle.read()
-        return {"Body": io.BytesIO(data)}
+        return {"Body": _Body(data), "ETag": etag, "ContentLength": len(data)}
+
+    def put_object(
+        self,
+        *,
+        Bucket      : str,
+        Key         : str,
+        Body        : bytes | BinaryIO,
+        ContentType : str | None = None,
+        Metadata    : dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        # ContentType and Metadata have no place on a plain file and are
+        # dropped. No "VersionId": a folder keeps no versions.
+        self._path(Key)
+        source = io.BytesIO(Body) if isinstance(Body, (bytes, bytearray)) else Body
+        with self._errors("PutObject"):
+            self._write(Key, source)
+        return {}
+
+    def get_bucket_versioning(self, *, Bucket: str) -> dict[str, Any]:
+        # A folder has no versioning (S3 omits "Status" when it was never
+        # enabled), so callers that need an older version kept refuse to
+        # replace an object instead of losing it.
+        return {}
 
     def download_file(self, *, Bucket: str, Key: str, Filename: str) -> None:
         self._path(Key)

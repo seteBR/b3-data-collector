@@ -1,0 +1,5 @@
+﻿Apresenta o volume e valor das posições em aberto em derivativos de renda variável, indicando o interesse do mercado. Os detalhes sobre as regras utilizadas, bem como a definição de cada um dos campos, estão disponíveis no 
+Glossário;https://www.b3.com.br/data/files/1E/D1/BA/58/C841B810E9C1AAA8AC094EA8/DerivativesOpenPositionFile%202023.pdf
+
+Instrumento financeiro;Código ISIN;Ativo;Código de expiração;Segmento;Contratos em aberto;Variação de contratos em aberto;Identificador da distribuição;Quantidade coberta;Total de posições bloqueadas;Quantidade descoberta;Total de posições;Quantidade de tomadores;Quantidade de doadores;Quantidade atual;Contratos travados;Contratos baixados por transferência;Preço a termo
+Nenhum resultado

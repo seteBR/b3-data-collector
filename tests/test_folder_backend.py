@@ -190,3 +190,78 @@ def test_inventory_guard_allows_empty_bucket_with_folder(archive, monkeypatch):
 def test_inventory_guard_still_requires_bucket_without_folder(monkeypatch):
     with pytest.raises(SystemExit):
         _inventory_main(monkeypatch, "")
+
+
+# --- Upstream 0.5 APIs on the folder backend (merge of upstream 1b3bd31) ---
+
+def test_download_to_file_streams_from_folder(archive, tmp_path):
+    _archive_key(archive, "b3/bdi/reports/x/Report/year=2026/2026-06-30.csv", b"a;b\n1;2\n")
+
+    fetched = reader_client.download_to_file(
+        "b3/bdi/reports/x/Report/year=2026/2026-06-30.csv", tmp_path / "out" / "r.csv"
+    )
+
+    assert fetched.path.read_bytes() == b"a;b\n1;2\n"
+    assert fetched.size_bytes == 8
+    assert fetched.sha256 == __import__("hashlib").sha256(b"a;b\n1;2\n").hexdigest()
+
+
+def test_tick_schema_reads_footer_from_folder(archive):
+    key = _build_s3_key_ticks(FeedType.DERIV.config.s3_prefix_ticks, TRADE_DATE)
+    path = archive / key
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.table({"price": [1.0, 2.0], "symbol": ["WINZ26", "WINZ26"]}), path)
+
+    schema = reader_client.fetch_tick_by_tick_schema(FeedType.DERIV, TRADE_DATE)
+
+    assert schema.names == ["price", "symbol"]
+
+
+def test_if_match_fails_after_the_object_is_replaced(archive):
+    from botocore.exceptions import ClientError
+
+    client = FolderClient(archive)
+    _archive_key(archive, "k/obj.bin", b"first")
+    etag = client.get_object(Bucket="", Key="k/obj.bin", Range="bytes=-2")["ETag"]
+    assert client.get_object(Bucket="", Key="k/obj.bin", IfMatch=etag)["Body"].read() == b"first"
+
+    client.upload_fileobj(Fileobj=__import__("io").BytesIO(b"second!"), Bucket="", Key="k/obj.bin")
+
+    with pytest.raises(ClientError) as info:
+        client.get_object(Bucket="", Key="k/obj.bin", IfMatch=etag)
+    assert info.value.response["Error"]["Code"] == "PreconditionFailed"
+
+
+def test_yearly_archive_writes_to_folder_and_refuses_a_new_version(archive, tmp_path):
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    from b3_data_collector.bdi._yearly_archive import (
+        YearlyArchiveError,
+        archive_year,
+        build_manifest_key,
+        build_yearly_key,
+    )
+    from b3_data_collector.bdi._yearly_content import DI_OVER_YEARLY
+
+    fixtures = Path(__file__).parent / "fixtures" / "bdi"
+    year_2026 = (fixtures / "DIover-yearly-2026-partial.csv").read_bytes()
+    client = FolderClient(archive)
+    csv_file = archive / build_yearly_key(DI_OVER_YEARLY, 2026)
+
+    def run(content, **kwargs):
+        return archive_year(
+            DI_OVER_YEARLY, 2026, client=client, bucket="", rejected_dir=tmp_path / "rejected",
+            fetch=lambda *a, **k: content, now=datetime(2026, 12, 13, 10, tzinfo=timezone.utc),
+            **kwargs,
+        )
+
+    assert run(year_2026).status is StageStatus.SUCCESS
+    assert csv_file.read_bytes() == year_2026
+    assert (archive / build_manifest_key(DI_OVER_YEARLY, 2026)).exists()
+
+    # A new version would replace the only copy: refused, file unchanged.
+    newer = year_2026 + b"\n14/12/2026;3;2900000;13,65;1,00050788;13,65"
+    with pytest.raises(YearlyArchiveError, match="versioning"):
+        run(newer, new_version=True)
+    assert csv_file.read_bytes() == year_2026

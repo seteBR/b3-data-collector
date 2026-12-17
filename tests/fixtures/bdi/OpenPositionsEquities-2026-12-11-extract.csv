@@ -1,0 +1,16 @@
+﻿Apresenta o volume e valor das posições em aberto em derivativos de renda variável, indicando o interesse do mercado. Os detalhes sobre as regras utilizadas, bem como a definição de cada um dos campos, estão disponíveis no 
+Glossário;https://www.b3.com.br/data/files/1E/D1/BA/58/C841B810E9C1AAA8AC094EA8/DerivativesOpenPositionFile%202023.pdf
+
+Instrumento financeiro;Código ISIN;Ativo;Código de expiração;Segmento;Contratos em aberto;Variação de contratos em aberto;Identificador da distribuição;Quantidade coberta;Total de posições bloqueadas;Quantidade descoberta;Total de posições;Quantidade de tomadores;Quantidade de doadores;Quantidade atual;Contratos travados;Contratos baixados por transferência;Preço a termo
+BGIF27;BRBMEFBGI7Y7;BGI;F27;AGRIBUSINESS;11.836;450;-;-;-;-;-;-;-;-;2;;-
+DOLF27;BRBMEFDOL7G7;DOL;F27;FINANCIAL;863.755;12.889;-;-;-;-;-;-;-;-;-;-;-
+INDZ26;BRBMEFIBV3Y7;IND;Z26;FINANCIAL;207.350;-1.473;-;-;-;-;-;-;-;-;-;-;-
+WINZ26;BRBMEFWIN3R6;WIN;Z26;FINANCIAL;1.477.920;10.015;-;-;-;-;-;-;-;-;-;-;-
+BGIZ26C036000;BRBMEFCB24L8;BGI;ZVI2;AGRIBUSINESS;10;0;-;-;-;-;-;-;-;-;-;-;-
+KLBNM156;BRKLBN9M0BT4;KLBN;-;EQUITY PUT;-;-;151;;81.900;258.900;340.800;25;209;-;-;-;-
+KLBNO146;BRKLBN9O0BS4;KLBN;-;EQUITY PUT;-;-;151;;;40.800;40.800;8;21;-;-;-;-
+MOTVD990;BRMOTV3D00Y8;MOTV;-;EQUITY CALL;-;-;103;;;2.000;2.000;2;1;-;-;-;-
+MRVEB500;BRMRVE3B0FT4;MRVE;-;EQUITY CALL;-;-;129;;8.700;62.600;71.300;15;5;-;-;-;-
+SMALL11;BRSMAL9L0709;SMAL;-;EQUITY CALL;-;-;103;2.693;3.950.126;3.404.963;7.357.782;1.805;89;-;-;-;-
+AALR3T;BRAALRTNO008;AALR;-;EQUITY FORWARD;6;-;-;-;-;-;-;-;-;196.400;-;-;144.659,5200
+ABCB4T;BRABCBTNP006;ABCB;-;EQUITY FORWARD;24;-;-;-;-;-;-;-;-;126.872;-;-;3.808.252,8900

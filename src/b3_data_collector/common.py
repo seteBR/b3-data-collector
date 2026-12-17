@@ -106,6 +106,40 @@ def business_days_in_range(start: date, end: date) -> list[date]:
     ]
 
 
+def last_business_days(end: date, count: int) -> list[date]:
+    """
+    Return the ``count`` most recent weekdays (Mon-Fri) up to ``end``.
+
+    Parameters
+    ----------
+    end : date
+        Last date of the window, inclusive. If it falls on a weekend, the
+        window ends on the preceding Friday.
+    count : int
+        Number of weekdays to return. Must be at least 1.
+
+    Returns
+    -------
+    list[date]
+        Sorted ascending, ``count`` elements long.
+
+    Raises
+    ------
+    ValueError
+        If ``count`` is less than 1.
+    """
+    if count < 1:
+        raise ValueError(f"count must be at least 1, got {count}.")
+
+    days: list[date] = []
+    day = end
+    while len(days) < count:
+        if day.weekday() < _WEEKEND_CUTOFF:
+            days.append(day)
+        day -= timedelta(days=1)
+    return days[::-1]
+
+
 def resolve_dates(
     dates: str | date | list[str | date] | tuple[str | date, str | date],
 ) -> list[date]:
