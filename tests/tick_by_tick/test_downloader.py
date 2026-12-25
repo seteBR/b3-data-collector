@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from datetime import date as _date
+
 import boto3
 import pytest
 import requests
@@ -231,3 +233,114 @@ class TestInterruptedDownload:
 
         assert dl_status is StageStatus.SUCCESS
         assert path.read_bytes() == b"complete zip"
+
+
+# --- b3_remote_size: the HEAD that tells whether B3 republished a day ---
+
+
+_DAY = _date(2026, 12, 22)
+
+
+def _head_url(feed: FeedType, day: _date = _DAY) -> str:
+    return feed.config.url_template.format(date=f"{day:%Y-%m-%d}")
+
+
+def _disposition(size: str = "39141132", filename: str = "22-12-2026_NEGOCIOSAVISTA_RV.zip") -> dict:
+    return {"content-disposition": f"attachment; size={size}; filename={filename}"}
+
+
+class TestRemoteSize:
+    def test_size_parsed(self, requests_mock):
+        requests_mock.head(_head_url(FeedType.RV), headers=_disposition())
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) == 39141132
+
+    def test_deriv_filename(self, requests_mock):
+        requests_mock.head(
+            _head_url(FeedType.DERIV),
+            headers=_disposition("45374128", "22-12-2026_NEGOCIOSAVISTA_DRV.zip"),
+        )
+        assert _downloader.b3_remote_size(_DAY, FeedType.DERIV) == 45374128
+
+    def test_wrong_date_filename(self, requests_mock):
+        requests_mock.head(
+            _head_url(FeedType.RV), headers=_disposition(filename="21-12-2026_NEGOCIOSAVISTA_RV.zip")
+        )
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    def test_wrong_feed_filename(self, requests_mock):
+        requests_mock.head(
+            _head_url(FeedType.RV), headers=_disposition(filename="22-12-2026_NEGOCIOSAVISTA_DRV.zip")
+        )
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    def test_our_rv_zip_name_rejected(self, requests_mock):
+        requests_mock.head(
+            _head_url(FeedType.RV), headers=_disposition(filename="20261222_NEGOCIOSAVISTA.zip")
+        )
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    @pytest.mark.parametrize(
+        "disposition",
+        [
+            "attachment; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=1; size=2; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=0; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=12a; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=-5; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=10",
+            "attachment; size=10; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip; Filename=other.zip",
+            "attachment; size=10; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip; SIZE=456",
+            "attachment; size =10; size= 11; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "attachment; size=1; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip; filename*=UTF-8''other.zip",
+            'attachment; comment="one; size=12; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip; three"',
+            "attachment; size=" + "9" * 4301 + "; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+            "inline; size=10; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip",
+        ],
+        ids=["no_size", "two_sizes", "zero_size", "non_integer", "negative", "no_filename",
+             "second_filename_case", "second_size_case", "spaced_duplicates",
+             "extended_filename", "quoted_comment", "huge_size", "inline_type"],
+    )
+    def test_bad_disposition_is_unknown(self, requests_mock, disposition):
+        requests_mock.head(_head_url(FeedType.RV), headers={"content-disposition": disposition})
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    def test_no_disposition_header(self, requests_mock):
+        requests_mock.head(_head_url(FeedType.RV))
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    @pytest.mark.parametrize("status", [404, 499, 504])
+    def test_http_error_is_unknown(self, requests_mock, status):
+        requests_mock.head(_head_url(FeedType.RV), status_code=status, headers=_disposition())
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    def test_timeout_is_unknown(self, requests_mock):
+        requests_mock.head(_head_url(FeedType.RV), exc=requests.exceptions.Timeout)
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+
+    def test_no_redirect_followed(self, requests_mock):
+        other = "https://example.invalid/elsewhere"
+        requests_mock.head(_head_url(FeedType.RV), status_code=302, headers={"Location": other})
+        target = requests_mock.head(other, headers=_disposition())
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) is None
+        assert not target.called
+
+
+    def test_spaced_and_cased_parameters_accepted(self, requests_mock):
+        requests_mock.head(
+            _head_url(FeedType.RV),
+            headers={"content-disposition": "attachment; Size = 42 ; FILENAME= 22-12-2026_NEGOCIOSAVISTA_RV.zip"},
+        )
+        assert _downloader.b3_remote_size(_DAY, FeedType.RV) == 42
+
+
+    # Copied verbatim from B3's answers on 2026-12-24 for the 2026-12-22 files.
+    @pytest.mark.parametrize(
+        "feed, header, size",
+        [
+            (FeedType.RV, "attachment; size=39141132; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip", 39141132),
+            (FeedType.DERIV, "attachment; size=45374128; filename=22-12-2026_NEGOCIOSAVISTA_DRV.zip", 45374128),
+        ],
+    )
+    def test_real_b3_headers(self, requests_mock, feed, header, size):
+        requests_mock.head(_head_url(feed), headers={"content-disposition": header})
+        assert _downloader.b3_remote_size(_DAY, feed) == size

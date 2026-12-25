@@ -17,6 +17,7 @@ from b3_data_collector.tick_by_tick._models import (
     PipelineResult,
     StageStatus,
 )
+from b3_data_collector.tick_by_tick.recheck import RecheckResult
 
 TODAY     = date(2026, 12, 3)  # Thursday
 YESTERDAY = date(2026, 12, 2)
@@ -44,6 +45,8 @@ def ticks_runner(monkeypatch):
     monkeypatch.setattr(ticks_daily, "today_b3", lambda: TODAY)
     monkeypatch.setattr(ticks_daily, "prune_local_files", lambda *a, **k: None)
     monkeypatch.setattr(ticks_daily, "archive_reachable", lambda: True)
+    # Existing runner tests never touch an archive: the recheck is stubbed.
+    monkeypatch.setattr(ticks_daily, "run_recheck", lambda today: RecheckResult())
     calls: list[dict] = []
 
     def use(result: PipelineResult) -> list[dict]:
@@ -97,6 +100,35 @@ def test_ticks_dead_archive_falls_back_to_yesterday(ticks_runner, monkeypatch):
     monkeypatch.setattr(ticks_daily, "archive_reachable", lambda: False)
     _exit_code(ticks_daily)
     assert [c["dates"] for c in calls] == [YESTERDAY, YESTERDAY]
+
+
+def test_ticks_recheck_failure_exits_1(ticks_runner, monkeypatch):
+    ticks_runner(_ticks_result())
+    monkeypatch.setattr(
+        ticks_daily, "run_recheck", lambda today: RecheckResult(refused=[("rv", date(2026, 11, 20))])
+    )
+    assert _exit_code(ticks_daily) == 1
+
+
+def test_ticks_recheck_ok_exits_0_and_gets_today(ticks_runner, monkeypatch):
+    ticks_runner(_ticks_result())
+    seen = []
+    monkeypatch.setattr(ticks_daily, "run_recheck", lambda today: seen.append(today) or RecheckResult())
+    assert _exit_code(ticks_daily) == 0
+    assert seen == [TODAY]
+
+
+def test_ticks_unreachable_skips_recheck(ticks_runner, monkeypatch):
+    ticks_runner(_ticks_result())
+    monkeypatch.setattr(ticks_daily, "archive_reachable", lambda: False)
+    monkeypatch.setattr(ticks_daily, "run_recheck", lambda today: pytest.fail("recheck must not run"))
+    assert _exit_code(ticks_daily) == 0
+
+
+def test_ticks_lookback_still_21_and_recheck_27():
+    from b3_data_collector.tick_by_tick import recheck
+    assert ticks_daily.LOOKBACK_DAYS == 21
+    assert recheck.RECHECK_DAYS == 27
 
 
 # --- BDI ---

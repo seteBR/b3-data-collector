@@ -188,9 +188,13 @@ def write_tick_zip(
     lines: list[str],
     header: str = TICK_TXT_HEADER,
     extra_txt_names: tuple[str, ...] = (),
+    compresslevel: int | None = None,
 ) -> Path:
     """
     Write a ZIP with a hand-made TXT where the extractor expects it.
+
+    ``compresslevel`` given: the TXT is deflated at that level (otherwise
+    stored), so tests can make the same rows produce different byte sizes.
 
     Real-format coverage comes from the fixture ZIPs; this helper exists
     for the malformed inputs those files do not contain.
@@ -201,7 +205,11 @@ def write_tick_zip(
     )
     txt_name = f"{cfg.txt_prefix_template.format(date=trade_date)}.txt"
     content = "\n".join([header, *lines]) + "\n"
-    with zipfile.ZipFile(zip_path, "w") as archive:
+    options = (
+        {} if compresslevel is None
+        else {"compression": zipfile.ZIP_DEFLATED, "compresslevel": compresslevel}
+    )
+    with zipfile.ZipFile(zip_path, "w", **options) as archive:
         for name in (txt_name, *extra_txt_names):
             archive.writestr(name, content.encode("latin1"))
     return zip_path

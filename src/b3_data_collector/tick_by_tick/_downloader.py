@@ -21,6 +21,7 @@ this module contains no hardcoded per-feed constants.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 from pathlib import Path
 from typing import Final
@@ -33,6 +34,13 @@ from ..paths import PATHS_B3
 from ._feed import FeedConfig, FeedType
 
 logger = logging.getLogger(__name__)
+
+# B3's one answer, e.g. "attachment; size=39141132; filename=22-12-2026_NEGOCIOSAVISTA_RV.zip".
+# Anything else (extra parameters, quoting, another order) is not trusted.
+_B3_DISPOSITION: Final = re.compile(
+    r"\s*attachment\s*;\s*size\s*=\s*([1-9][0-9]{0,15})\s*;\s*filename\s*=\s*([^\s;\"*]+)\s*",
+    re.IGNORECASE,
+)
 
 # --- Module constants ---
 
@@ -62,6 +70,52 @@ def _build_s3_key_zip(cfg: FeedConfig, trade_date: date) -> str:
 
 
 # --- Public API ---
+
+def b3_remote_size(trade_date: date, feed: FeedType, timeout: int = 30) -> int | None:
+    """
+    Size in bytes of the ZIP B3 serves today for ``trade_date``, from a HEAD request.
+
+    B3 answers with ``content-disposition: attachment; size=N; filename=...``.
+    The size is only trusted when the response is a 200 (redirects are not
+    followed), it has exactly one positive integer ``size=``, and its
+    ``filename=`` is the one B3 uses for that date and feed
+    (``DD-MM-YYYY_NEGOCIOSAVISTA_RV.zip`` / ``..._DRV.zip``, which differs
+    from our archive name for RV).
+
+    Parameters
+    ----------
+    trade_date : date
+        Trading date.
+    feed : FeedType
+        Feed selector.
+    timeout : int, optional
+        Request timeout in seconds. Default is 30.
+
+    Returns
+    -------
+    int | None
+        The size, or ``None`` when B3's answer can't be trusted ("unknown").
+    """
+    cfg = feed.config
+    url = cfg.url_template.format(date=f"{trade_date:%Y-%m-%d}")
+    expected_name = cfg.txt_prefix_template.format(date=trade_date) + ".zip"
+    try:
+        response = requests.head(url, timeout=timeout, allow_redirects=False)
+    except requests.RequestException as exc:
+        logger.info("[%s] HEAD %s unknown: %s", cfg.label, trade_date, exc)
+        return None
+    if response.status_code != 200:
+        logger.info("[%s] HEAD %s unknown: HTTP %s", cfg.label, trade_date, response.status_code)
+        return None
+    match = _B3_DISPOSITION.fullmatch(response.headers.get("content-disposition", ""))
+    if match is None or match.group(2) != expected_name:
+        logger.info(
+            "[%s] HEAD %s unknown: content-disposition %r",
+            cfg.label, trade_date, response.headers.get("content-disposition"),
+        )
+        return None
+    return int(match.group(1))
+
 
 def download_zip(
     trade_date   : date,

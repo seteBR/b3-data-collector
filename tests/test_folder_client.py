@@ -13,6 +13,9 @@ from __future__ import annotations
 import errno
 import io
 import os
+import stat
+from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from botocore.exceptions import ClientError
@@ -79,7 +82,51 @@ def test_upload_file_and_download_file(client, tmp_path):
 
 def test_head_object_existing_returns(client):
     _put(client, "b3/x.csv", b"abc")
-    assert client.head_object(Bucket=BUCKET, Key="b3/x.csv") == {}
+    assert client.head_object(Bucket=BUCKET, Key="b3/x.csv")["ContentLength"] == 3
+
+
+def test_head_object_returns_length_and_mtime(client, root):
+    _put(client, "b3/x.csv", b"abc")
+    head = client.head_object(Bucket=BUCKET, Key="b3/x.csv")
+    assert head["ContentLength"] == 3
+    assert head["LastModified"].utcoffset() == timedelta(0)
+    assert head["LastModified"].timestamp() == pytest.approx(
+        os.stat(root / "b3/x.csv").st_mtime, rel=0, abs=1e-6
+    )
+
+
+def test_delete_object_removes_file(client, root):
+    _put(client, "b3/x.csv", b"abc")
+    assert client.delete_object(Bucket=BUCKET, Key="b3/x.csv") == {}
+    assert not (root / "b3/x.csv").exists()
+
+
+def test_delete_object_missing_is_noop(client):
+    assert client.delete_object(Bucket=BUCKET, Key="b3/none.csv") == {}
+
+
+def test_delete_object_refuses_temp_names(client, root):
+    (root / "b3").mkdir()
+    temp = root / "b3" / f"{TMP_PREFIX}abc"
+    temp.write_bytes(b"x")
+    assert client.delete_object(Bucket=BUCKET, Key=f"b3/{TMP_PREFIX}abc") == {}
+    assert temp.exists()
+
+
+def test_write_fsyncs_directory_after_replace(client, monkeypatch):
+    events = []
+    real_fsync, real_replace = os.fsync, os.replace
+    monkeypatch.setattr(
+        _folder_client.os, "replace", lambda a, b: events.append("replace") or real_replace(a, b)
+    )
+    monkeypatch.setattr(
+        _folder_client.os,
+        "fsync",
+        lambda fd: events.append("dir" if stat.S_ISDIR(os.fstat(fd).st_mode) else "file")
+        or real_fsync(fd),
+    )
+    _put(client, "b3/x.csv", b"abc")
+    assert events == ["file", "replace", "dir"]
 
 
 # --- Missing objects ---
@@ -137,6 +184,7 @@ def test_missing_root_raises_internal_error_and_creates_nothing(tmp_path):
         lambda: client.get_object(Bucket=BUCKET, Key="b3/x"),
         lambda: client.download_file(Bucket=BUCKET, Key="b3/x", Filename=str(tmp_path / "d")),
         lambda: _list(client, ""),
+        lambda: client.delete_object(Bucket=BUCKET, Key="b3/x"),
     ]
     for call in calls:
         with pytest.raises(ClientError) as exc_info:
@@ -269,3 +317,65 @@ def test_download_file_read_failure_leaves_no_truncated_file(client, tmp_path, m
 
     assert _code(exc_info) == "InternalError"
     assert list(target.parent.iterdir()) == []
+
+
+
+def test_missing_file_with_vanished_root_is_internal_error(client, root, monkeypatch):
+    """The share unmounts between the root check and the lookup: not a missing object."""
+    real = _folder_client.FolderClient._object_file
+
+    def vanish(self, key):
+        root.rename(root.with_name(root.name + "-away"))
+        return real(self, key)
+
+    monkeypatch.setattr(_folder_client.FolderClient, "_object_file", vanish)
+    with pytest.raises(ClientError) as exc_info:
+        client.get_object(Bucket=BUCKET, Key="b3/x.csv")
+    assert _code(exc_info) == "InternalError"
+
+
+
+def test_listing_with_vanished_root_is_internal_error(client, root, monkeypatch):
+    real_stat = _folder_client.os.stat
+    start = root / "b3" / "nothing"
+
+    def vanish_then_stat(path, *args, **kwargs):
+        if Path(path) == start:
+            root.rename(root.with_name(root.name + "-away"))
+        return real_stat(path, *args, **kwargs)
+
+    monkeypatch.setattr(_folder_client.os, "stat", vanish_then_stat)
+    with pytest.raises(ClientError) as exc_info:
+        list(client.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix="b3/nothing/"))
+    assert _code(exc_info) == "InternalError"
+
+
+def test_delete_with_vanished_root_is_internal_error(client, root, monkeypatch):
+    real_path = _folder_client.FolderClient._path
+
+    def vanish(self, key):
+        result = real_path(self, key)
+        if root.exists():
+            root.rename(root.with_name(root.name + "-away"))
+        return result
+
+    monkeypatch.setattr(_folder_client.FolderClient, "_path", vanish)
+    with pytest.raises(ClientError) as exc_info:
+        client.delete_object(Bucket=BUCKET, Key="b3/x.csv")
+    assert _code(exc_info) == "InternalError"
+
+
+def test_head_object_stats_the_object_once(client, root, monkeypatch):
+    _put(client, "b3/x.csv", b"abc")
+    target = root / "b3" / "x.csv"
+    real_stat = _folder_client.os.stat
+    seen = []
+
+    def counting_stat(path, *args, **kwargs):
+        if Path(path) == target:
+            seen.append(path)
+        return real_stat(path, *args, **kwargs)
+
+    monkeypatch.setattr(_folder_client.os, "stat", counting_stat)
+    assert client.head_object(Bucket=BUCKET, Key="b3/x.csv")["ContentLength"] == 3
+    assert len(seen) == 1

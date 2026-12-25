@@ -24,6 +24,7 @@ from b3_data_collector.tick_by_tick._feed import FeedType
 from b3_data_collector.tick_by_tick._models import PipelineResult, StageStatus
 from b3_data_collector.tick_by_tick._retention import prune_local_files
 from b3_data_collector.tick_by_tick.pipeline import run_pipeline
+from b3_data_collector.tick_by_tick.recheck import RecheckResult, run_recheck
 
 # --- Configuration ---
 
@@ -82,7 +83,8 @@ def main() -> None:
     # NFS mount, and the local copy waits for a later run to upload it.
     today     = today_b3()
     yesterday = today - timedelta(days=1)
-    if archive_reachable():
+    reachable = archive_reachable()
+    if reachable:
         dates = (today - timedelta(days=LOOKBACK_DAYS), yesterday)
         logger.info("Target dates: %s → %s", *dates)
     else:
@@ -107,6 +109,10 @@ def main() -> None:
         overwrite    = OVERWRITE,
     )
 
+    # Re-check archived days against B3's current file (B3 republishes fuller
+    # files later); only when the archive answers. See tick_by_tick/recheck.py.
+    recheck = run_recheck(today) if reachable else RecheckResult()
+
     # Runs before the exit code is decided but never changes it: retention
     # is housekeeping, and upload failures are already reported above.
     for feed in FeedType:
@@ -116,10 +122,11 @@ def main() -> None:
     # PipelineResult.summary). Exit non-zero if any feed had failures —
     # lets the scheduler flag failed runs at the OS level.
     failed_rv, failed_deriv = _real_failures(result_rv), _real_failures(result_deriv)
-    if failed_rv or failed_deriv:
+    failed_recheck = recheck.exit_failures()
+    if failed_rv or failed_deriv or failed_recheck:
         logger.error(
-            "Pipeline completed with failures — RV: %d  DERIV: %d",
-            failed_rv, failed_deriv,
+            "Pipeline completed with failures — RV: %d  DERIV: %d  recheck: %d",
+            failed_rv, failed_deriv, failed_recheck,
         )
         sys.exit(1)
 

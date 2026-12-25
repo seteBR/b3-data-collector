@@ -132,6 +132,29 @@ RV: 2026-08-20, 08-24, 08-28, 09-14, 09-16, 09-18. DERIV: the same and 2026-08-1
 days the collector did not run; B3 keeps tick files only for about 20 sessions, so they
 could not be downloaded later.
 
+### B3 republishes tick ZIPs
+
+B3 sometimes republishes a day's tick ZIP after we archived it, with more rows, at any
+age within the 28 days it serves. A HEAD audit on 2026-12-24 found 16 archived ZIPs that
+were partial first copies. They were replaced that day from B3's fuller files; the old
+ZIPs and ticks are under `superseded-20261224/`, with a manifest
+(`superseded-20261224/MANIFEST-20261224T163007.tsv`). Data rows, old → new:
+
+| Date | RV | DERIV |
+|---|---|---|
+| 2026-11-26 | 5,096,901 → 5,275,086 | 8,121,471 → 8,442,746 |
+| 2026-12-08 | 3,455,488 → 4,035,435 | 6,448,593 → 7,953,257 |
+| 2026-12-09 | 1,598,165 → 4,293,505 | 5,141,492 → 7,375,731 |
+| 2026-12-10 | 4,183,264 → 4,183,314 | 7,302,846 → 7,305,775 |
+| 2026-12-11 | 2,081,652 → 3,535,220 | 4,982,360 → 6,002,047 |
+| 2026-12-16 | 250,333 → 4,054,346 | 1,285,080 → 7,589,536 |
+| 2026-12-17 | 3,571,607 → 3,772,779 | 6,266,959 → 6,268,041 |
+| 2026-12-18 | 2,906,441 → 3,658,954 | 5,563,816 → 5,564,632 |
+
+The first 2026-11-26 DERIV copy had no trades from 12:04 to 12:11; whether the fuller
+file fills those minutes hasn't been re-checked minute by minute. Since then the daily recheck catches
+republishes by itself (see [`tick_recheck_runbook.md`](tick_recheck_runbook.md)).
+
 ## DIover history: calendar before 2000
 
 Added on 2026-12-13 with the yearly DIover archive. From 2000 to 2026 the history matches

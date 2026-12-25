@@ -22,8 +22,14 @@ s3://<bucket>/b3/bdi/tick_by_tick_rv/{YYYYMMDD}_NEGOCIOSAVISTA.zip
 s3://<bucket>/b3/bdi/tick_by_tick_deriv/{DD-MM-YYYY}_NEGOCIOSAVISTA_DRV.zip
 ```
 
-The ZIP is the immutable source. A ticks file can be rebuilt from it at any time,
-and its footer records the SHA-256 of the exact ZIP it came from.
+The ZIP is the source. A ticks file can be rebuilt from it at any time, and its footer
+records the SHA-256 of the exact ZIP it came from.
+
+B3 sometimes republishes a day's ZIP later, with more rows. The daily recheck
+(`tick_by_tick/recheck.py`) then replaces the archived ZIP and its ticks file together, and
+only when the new file has at least as many rows. The replaced pair is kept under
+`superseded/<YYYYMMDDTHHMMSS>/<original key>`. Either way, the ticks footer always names
+the ZIP it was built from. See [`tick_recheck_runbook.md`](tick_recheck_runbook.md).
 
 ## Columns
 

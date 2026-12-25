@@ -32,6 +32,7 @@ import os
 import shutil
 import uuid
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from stat import S_ISDIR, S_ISREG
 from typing import Any, BinaryIO, Final
@@ -105,20 +106,26 @@ class FolderClient:
         try:
             yield
         except FileNotFoundError as exc:
-            # The root exists (checked above), so a missing file here is a
-            # missing object — unless this operation has no such notion.
+            # A missing file is a missing object only while the root is still
+            # there: a share that unmounted mid-call must not read as "absent".
+            self._require_root(operation)
             code = missing_code or "InternalError"
             raise _client_error(code, str(exc), operation) from exc
         except OSError as exc:
             raise _client_error("InternalError", str(exc), operation) from exc
 
-    def _object_file(self, key: str) -> Path:
+    def _object_stat(self, key: str) -> tuple[Path, os.stat_result]:
         path = self._path(key)
         # os.stat raises on I/O errors (→ InternalError); only a genuinely
-        # absent file may become "not found".
-        if path.name.startswith(TMP_PREFIX) or not S_ISREG(os.stat(path).st_mode):
+        # absent file may become "not found". One stat, so callers never mix
+        # the answers of two lookups.
+        info = None if path.name.startswith(TMP_PREFIX) else os.stat(path)
+        if info is None or not S_ISREG(info.st_mode):
             raise FileNotFoundError(f"No such object: {key}")
-        return path
+        return path, info
+
+    def _object_file(self, key: str) -> Path:
+        return self._object_stat(key)[0]
 
     def _write(self, key: str, source: BinaryIO) -> None:
         target = self._path(key)
@@ -139,12 +146,33 @@ class FolderClient:
         except BaseException:
             temp.unlink(missing_ok=True)
             raise
+        # The rename is durable only once its directory entry is synced.
+        directory_fd = os.open(target.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
 
     # --- S3 client API subset ---
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
         with self._errors("HeadObject", missing_code="404"):
-            self._object_file(Key)
+            _path, info = self._object_stat(Key)
+        return {
+            "ContentLength": info.st_size,
+            "LastModified": datetime.fromtimestamp(info.st_mtime, tz=timezone.utc),
+        }
+
+    def delete_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
+        # Like S3: deleting a missing key succeeds. Temp files are not objects.
+        with self._errors("DeleteObject"):
+            path = self._path(Key)
+            if not path.name.startswith(TMP_PREFIX):
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    # Missing is success only while the root is there.
+                    self._require_root("DeleteObject")
         return {}
 
     def upload_file(self, *, Filename: str, Bucket: str, Key: str) -> None:
@@ -257,6 +285,8 @@ class _ListObjectsPaginator:
             try:
                 start_is_dir = S_ISDIR(os.stat(start).st_mode)
             except FileNotFoundError:
+                # An empty listing only while the root is there.
+                client._require_root("ListObjectsV2")
                 start_is_dir = False
             contents = []
             if start_is_dir:
